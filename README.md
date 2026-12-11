@@ -46,7 +46,66 @@ CI runs the suite on SQLite and on real Postgres for every push.
 >
 > **1. What the AI produced** → **why it was wrong** → **how I found it** → **the fix / test that now guards it**
 
-_(No entries yet. Don't ship this section empty or invented.)_
+## Built with AI assistance: what it got wrong, and how I corrected it
+
+I built this with an AI assistant, reviewing and testing its output myself. These are the real mistakes I found.
+
+| # | Issue | Found by | Status |
+|---|-------|----------|--------|
+| 1 | Cents exposed as the public API contract | Using the API by hand | Fixed |
+| 2 | Refund limit enforced per voucher, not per redemption | Noticing refunds kept succeeding with new idempotency keys | Open (fix planned) |
+
+---
+
+### 1. Cents exposed as the public API contract
+
+**What the AI produced:** an API that accepted and returned `amount_cents` integers.
+
+**Why it was wrong:** integer cents is the right way to *store* money, but the people using this (reception, finance) think in rands. A price of `150.50` had to be hand-converted to `15050`, which makes it easy to issue a voucher for 100× the intended value. The AI chose the engineering-safe option without checking what the users needed.
+
+**How I found it:** using the API manually.
+
+**Fix :**
+- Write failing tests first (`tests/test_rands.py`).
+- Add a boundary layer (`app/money.py`). The API will now take and return rands as two-decimal strings (`"150.50"`) and reject a third decimal place instead of rounding.
+- Storage stays integer cents, so no floats near money.
+
+**Guarded by:** `tests/test_rands.py` (decimals, rejection of `10.005`, no float drift).
+
+---
+
+### 2. Refund limit enforced per voucher, not per redemption
+
+**What I observed:** refunds kept succeeding with each new `Idempotency-Key`, and the balance kept rising.
+
+**What was actually happening:** the balance does *not* rise without limit. A voucher-level cap stops total refunds at the total redeemed. But the cap is per voucher, not per booking. Example:
+
+1. Issue R100. Redeem R30 for booking A and R30 for booking B (balance R40).
+2. Refund R30 for booking A, then again with a different key, then again.
+3. The first two succeed (balance back to R100). R60 was refunded against a R30 booking, using booking B's money.
+
+**Root cause:** the AI treated two different problems as one.
+- *Idempotency* protects against **retries of the same request**.
+- *Refund limits* must protect against **different requests reversing the same booking**.
+A new idempotency key is, by design, a new request, so it can never catch this.
+
+**Why the tests missed it:** the AI's refund tests used one redemption per voucher, so "total cap" and "per-booking cap" behaved identically. The test named `refund_cannot_exceed_net_redeemed` checked the wrong invariant.
+
+**Proposed fix:**
+1. **Schema:** add nullable `reverses_entry_id` (FK to `ledger_entries.id`) on the ledger. Append-only is preserved because it's set at insert time. Add a CHECK that every new `REFUND` has it set.
+2. **API:** `POST /vouchers/{code}/redeem` returns the redemption's `ledger_id`. `POST /vouchers/{code}/refund` requires `redemption_id`.
+3. **Rule:** a refund is allowed only if `amount ≤ redeemed amount − sum of existing refunds with that reverses_entry_id`. Validate that the target entry is a `REDEEM` belonging to the same voucher, else 404/409. The existing voucher row lock keeps this safe under concurrency.
+4. **Keep** the voucher-level cap as a second line of defence.
+5. **Reporting:** append a `reverses_ledger_id` column (existing columns unchanged).
+6. **Legacy data:** older refunds without a link are left as-is, nullable and excluded from the new check, via a migration.
+
+**Regression tests to write first:**
+- Two redemptions; refunding booking A twice with different keys → second is `409`.
+- Partial refunds on one redemption that sum to exactly its amount succeed; one cent more is rejected.
+- Refund pointing at another voucher's redemption, or at a non-`REDEEM` entry → rejected.
+- Retrying the *same* refund with the *same* key is still a harmless replay.
+
+**Status:** open.
 
 ## Known limitations / next steps
 - Schema is created with `create_all`; production should use Alembic migrations.
