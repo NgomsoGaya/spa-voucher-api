@@ -52,7 +52,7 @@ I built this with an AI assistant, reviewing and testing its output myself. Thes
 
 | # | Issue | Found by | Status |
 |---|-------|----------|--------|
-| 1 | Cents exposed as the public API contract | Using the API by hand | Fixed |
+| 1 | Cents exposed as the public API contract | Using the API by hand | Open(Fix planned) |
 | 2 | Refund limit enforced per voucher, not per redemption | Noticing refunds kept succeeding with new idempotency keys | Open (fix planned) |
 
 ---
