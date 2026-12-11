@@ -25,11 +25,11 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - name: Tests (SQLite)
-        run: pytest -q
+        run: python -m pytest -q
       - name: Tests (Postgres)
         env:
           TEST_DATABASE_URL: postgresql+psycopg://spa:spa@localhost:5432/spa_test
-        run: pytest -q
+        run: python -m pytest -q
 
   docker:
     runs-on: ubuntu-latest
