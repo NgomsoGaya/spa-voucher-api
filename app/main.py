@@ -1,8 +1,11 @@
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -100,3 +103,13 @@ def report_csv(entry_type: EntryType | None = None,
     rows = reporting.ledger_rows(s, entry_type, date_from, date_to, limit=100000)
     return Response(reporting.to_csv(rows), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="ledger.csv"'})
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def demo():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

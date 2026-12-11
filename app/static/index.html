@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spa Voucher Demo</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Interactive API demo</p>
+        <h1>Spa Voucher</h1>
+        <p class="subtitle">Issue, redeem, refund, and inspect an append-only voucher ledger.</p>
+      </div>
+      <a class="docs-link" href="/docs" target="_blank">API documentation ↗</a>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <div class="step"><span>1</span> Issue a voucher</div>
+        <form id="issue-form">
+          <label>Value
+            <div class="money-input"><span>ZAR</span><input id="issue-amount" type="number" min="1" value="1000" required /></div>
+          </label>
+          <p class="hint">Enter the amount in cents. Example: 1000 = R10.00</p>
+          <button type="submit">Issue voucher</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <div class="step"><span>2</span> Manage the voucher</div>
+        <label>Voucher code
+          <input id="voucher-code" placeholder="Code appears after issuing" />
+        </label>
+        <div class="actions">
+          <button class="secondary" id="balance-button">Check balance</button>
+          <button class="secondary" id="ledger-button">View ledger</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <label>Transaction amount
+          <div class="money-input"><span>ZAR</span><input id="transaction-amount" type="number" min="1" value="250" required /></div>
+        </label>
+        <label>Reference <span class="optional">optional</span>
+          <input id="reference" placeholder="e.g. massage booking" />
+        </label>
+        <label>Idempotency key <span class="optional">optional</span>
+          <input id="idempotency-key" placeholder="Unique key for safe retries" />
+        </label>
+        <div class="actions">
+          <button id="redeem-button">Redeem</button>
+          <button class="refund" id="refund-button">Refund</button>
+        </div>
+      </article>
+
+      <aside class="card result-card">
+        <div class="result-heading">
+          <div class="step"><span>3</span> Live response</div>
+          <button class="text-button" id="clear-button">Clear</button>
+        </div>
+        <pre id="response" aria-live="polite">No request yet.</pre>
+      </aside>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

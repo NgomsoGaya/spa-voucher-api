@@ -35,6 +35,8 @@ TEST_DATABASE_URL=postgresql+psycopg://spa:spa@localhost:5432/spa_test pytest   
 python -m app.reconcile          # run the reconciliation job by hand
 ```
 
+After startup, open the interactive recruiter demo at http://localhost:8000/. Swagger documentation is at http://localhost:8000/docs.
+
 ## Development approach
 Tests were written first (see the commit history: failing tests, then implementation, per slice).
 CI runs the suite on SQLite and on real Postgres for every push.
